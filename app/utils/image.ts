@@ -1,3 +1,4 @@
+
 export function getHighResolutionImageUrl(
   imageUrl: string | null | undefined
 ): string | null {
