@@ -1,11 +1,10 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Image from "next/image";
 import { PropertyDetailsResponse } from "@/types/propertydetails";
 import { getHighResolutionImageUrl } from "@/app/utils/image";
-
 
 type PropertyGalleryProps = {
   photos: PropertyDetailsResponse["detail"]["photos"];
@@ -29,18 +28,19 @@ export default function PropertyGallery({
     setIsViewerOpen(false);
   };
 
-  const showNext = () => {
-    setActiveIndex((current) =>
-      (current + 1) % photos.length
-    );
-  };
+  // Navigate to next photo
+  const showNext = useCallback(() => {
+    setActiveIndex((current) => (current + 1) % photos.length);
+  }, [photos.length]);
 
-  const showPrevious = () => {
-    setActiveIndex((current) =>
-      (current - 1 + photos.length) % photos.length
+  // Navigate to previous photo
+  const showPrevious = useCallback(() => {
+    setActiveIndex(
+      (current) => (current - 1 + photos.length) % photos.length
     );
-  };
+  }, [photos.length]);
 
+  // Keyboard navigation and body scroll handling
   useEffect(() => {
     if (!isViewerOpen) return;
 
@@ -59,7 +59,7 @@ export default function PropertyGallery({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isViewerOpen, photos.length]);
+  }, [isViewerOpen, showNext, showPrevious]);
 
   if (photos.length === 0) return null;
 
@@ -68,42 +68,89 @@ export default function PropertyGallery({
       <div className="mt-6 overflow-hidden rounded-2xl bg-gray-200">
 
         {/* Mobile Gallery */}
-        <button
-          type="button"
-          onClick={() => openViewer(0)}
-          aria-label="View all property photos"
-          className="relative block h-65 w-full sm:h-90 md:hidden"
+        <div
+          className={`grid gap-1 md:hidden ${
+            photos.length === 1
+              ? "grid-cols-1"
+              : "grid-cols-2 grid-rows-2"
+          }`}
         >
-          <Image
-            src={photos[0].href}
-            alt="Property image"
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover"
-          />
-
-          <span className="absolute bottom-3 left-3 rounded-lg bg-black/60 px-3 py-1.5 text-sm font-medium text-white">
-            {photos.length} photos
-          </span>
-        </button>
-
-        {/* Desktop Gallery */}
-        <div className="hidden h-65 gap-2 sm:h-90 md:grid md:h-115 md:grid-cols-4 md:grid-rows-2">
-
           {/* Main Image */}
           <button
             type="button"
             onClick={() => openViewer(0)}
             aria-label="View main property photo"
-            className="relative col-span-2 row-span-2 cursor-pointer"
+            className={`relative block h-65 overflow-hidden ${
+              photos.length === 1
+                ? "col-span-1"
+                : "col-span-1 row-span-2"
+            }`}
           >
             <Image
               src={photos[0].href}
               alt="Property main image"
               fill
               priority
-              sizes="50vw"
+              sizes="100vw"
+              className="object-cover"
+            />
+          </button>
+
+          {/* Remaining Images */}
+          {visiblePhotos.slice(1, 3).map((photo, index) => {
+            const photoIndex = index + 1;
+
+            return (
+              <button
+                key={`${photo.href}-${index}`}
+                type="button"
+                onClick={() => openViewer(photoIndex)}
+                aria-label={`View property photo ${photoIndex + 1}`}
+                className="relative h-32 overflow-hidden"
+              >
+                <Image
+                  src={photo.href}
+                  alt={`Property image ${photoIndex + 1}`}
+                  fill
+                  sizes="50vw"
+                  className="object-cover"
+                />
+
+                {photoIndex === 2 && extraPhotos > 0 && (
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-lg font-semibold text-white">
+                    +{extraPhotos + 1} more
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Desktop Gallery */}
+        <div
+          className={`hidden h-65 gap-2 sm:h-90 md:grid md:h-115 ${
+            photos.length === 1
+              ? "md:grid-cols-1"
+              : "md:grid-cols-4 md:grid-rows-2"
+          }`}
+        >
+          {/* Main Image */}
+          <button
+            type="button"
+            onClick={() => openViewer(0)}
+            aria-label="View main property photo"
+            className={`relative cursor-pointer overflow-hidden ${
+              photos.length === 1
+                ? "col-span-1"
+                : "col-span-2 row-span-2"
+            }`}
+          >
+            <Image
+              src={photos[0].href}
+              alt="Property main image"
+              fill
+              priority
+              sizes="100vw"
               className="object-cover"
             />
           </button>
@@ -119,7 +166,7 @@ export default function PropertyGallery({
                 type="button"
                 onClick={() => openViewer(photoIndex)}
                 aria-label={`View property photo ${photoIndex + 1}`}
-                className="relative overflow-hidden cursor-pointer"
+                className="relative cursor-pointer overflow-hidden"
               >
                 <Image
                   src={photo.href}
@@ -186,9 +233,8 @@ export default function PropertyGallery({
           >
             <Image
               src={
-                getHighResolutionImageUrl(
-                  photos[activeIndex].href
-                ) ?? photos[activeIndex].href
+                getHighResolutionImageUrl(photos[activeIndex].href) ??
+                photos[activeIndex].href
               }
               alt={`Property photo ${activeIndex + 1}`}
               fill

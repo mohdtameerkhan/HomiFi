@@ -11,8 +11,6 @@ type PropertyDetailsPageProps = {
   }>;
 };
 
-
-
 export default async function PropertyDetailsPage({
   params,
   searchParams,
@@ -37,6 +35,6 @@ export default async function PropertyDetailsPage({
   }
 
   const response = await propertyDetails(id, listingId);
-  console.log(response)
+  //console.log(response)
   return  <PropertyCardDetails property={response} />
 }

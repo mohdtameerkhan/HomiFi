@@ -13,7 +13,7 @@ export default function PropertyCardDetails({
   const details = detail.details;
   const address = detail.address;
 
-  console.log(property)
+  //console.log(property)
 
 
 
