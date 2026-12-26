@@ -51,7 +51,7 @@ export default async function SavedPages() {
         </h1>
 
         <p className="mt-4 text-slate-500">
-          You haven't saved any properties yet.
+          You haven not saved any properties yet.
         </p>
       </main>
     );

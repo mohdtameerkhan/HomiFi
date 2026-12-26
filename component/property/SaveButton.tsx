@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAuth, SignInButton } from "@clerk/nextjs";
 
 type SaveButtonProps = {
   propertyId: string;
@@ -17,12 +18,15 @@ export default function SaveButton({
   propertyId,
   listingId,
 }: SaveButtonProps) {
+  const { isLoaded, isSignedIn } = useAuth();
+
   const [isSaved, setIsSaved] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Check whether this property is already saved
   useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
+
     let isMounted = true;
 
     async function checkSavedProperty() {
@@ -43,6 +47,7 @@ export default function SaveButton({
 
         if (isMounted) {
           setIsSaved(saved);
+          setError("");
         }
       } catch (error) {
         console.error(error);
@@ -62,10 +67,11 @@ export default function SaveButton({
     return () => {
       isMounted = false;
     };
-  }, [propertyId, listingId]);
+  }, [isLoaded, isSignedIn, propertyId, listingId]);
 
-  // Save or remove the property
   async function handleSave() {
+    if (!isSignedIn || isLoading) return;
+
     setIsLoading(true);
     setError("");
 
@@ -90,12 +96,30 @@ export default function SaveButton({
       setIsSaved(!isSaved);
     } catch (error) {
       console.error(error);
+
       setError(
         error instanceof Error ? error.message : "Something went wrong"
       );
     } finally {
       setIsLoading(false);
     }
+  }
+
+  if (!isLoaded) {
+    return <button disabled>Please wait...</button>;
+  }
+
+  if (!isSignedIn) {
+    return (
+      <SignInButton mode="modal">
+        <button
+          type="button"
+          className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold hover:bg-gray-50"
+        >
+          ♡ Sign in to save
+        </button>
+      </SignInButton>
+    );
   }
 
   return (
