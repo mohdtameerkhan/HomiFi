@@ -1,6 +1,8 @@
 
 import { PropertyDetailsResponse } from "@/types/propertydetails";
 import PropertyGallery from "./PropertyGallery";
+import SaveButton from "../SaveButton";
+
 
 type PropertyCardDetailsProps = {
   property: PropertyDetailsResponse;
@@ -147,12 +149,7 @@ export default function PropertyCardDetails({
           </div>
 
           <div className="flex gap-3">
-            <button
-              type="button"
-              className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold hover:bg-gray-50"
-            >
-              ♡ Save
-            </button>
+           <SaveButton propertyId={detail.property_id} listingId={detail.listing_id} />
 
             <button
               type="button"

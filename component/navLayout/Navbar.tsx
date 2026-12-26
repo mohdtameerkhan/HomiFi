@@ -99,37 +99,45 @@ export default function Navbar() {
         </li>
 
         {/* Logged-out users */}
-<Show when="signed-out">
-  <li>
-    <SignInButton mode="redirect">
-      <button
-        type="button"
-        className="rounded-lg px-4 py-2.5 text-sm font-medium text-slate-100 transition-colors hover:text-blue-300"
-      >
-        Log in
-      </button>
-    </SignInButton>
-  </li>
+        <Show when="signed-out">
+          <li>
+            <SignInButton mode="redirect">
+              <button
+                type="button"
+                className="rounded-lg px-4 py-2.5 text-sm font-medium text-slate-100 transition-colors hover:text-blue-300"
+              >
+                Log in
+              </button>
+            </SignInButton>
+          </li>
 
-  <li>
-    <SignUpButton mode="redirect">
-      <button
-        type="button"
-        className="rounded-lg bg-blue-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-400"
-      >
-        Sign up
-      </button>
-    </SignUpButton>
-  </li>
-</Show>
+          <li>
+            <SignUpButton mode="redirect">
+              <button
+                type="button"
+                className="rounded-lg bg-blue-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-400"
+              >
+                Sign up
+              </button>
+            </SignUpButton>
+          </li>
+        </Show>
 
-{/* Logged-in users */}
-<Show when="signed-in">
-  <li className="flex items-center px-3">
-    <UserButton />
-  </li>
-</Show>
+        {/* Logged-in users */}
+        <Show when="signed-in">
+          <li>
+            <Link
+              href="/saved"
+              className="rounded-lg px-4 py-2.5 text-sm font-medium text-slate-100 transition-colors hover:bg-white/10 hover:text-blue-300"
+            >
+              ♡ Saved Properties
+            </Link>
+          </li>
 
+          <li className="flex items-center px-3">
+            <UserButton />
+          </li>
+        </Show>
       </ul>
     </nav>
   );
