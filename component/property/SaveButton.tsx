@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAuth, SignInButton } from "@clerk/nextjs";
+import { useAuth } from "@clerk/nextjs";
 
 type SaveButtonProps = {
   propertyId: string;
@@ -14,6 +14,13 @@ type SavedProperty = {
   listing_id: string | null;
 };
 
+type GuestSavedProperty = {
+  propertyId: string;
+  listingId: string;
+};
+
+const GUEST_WISHLIST_KEY = "homifi_guest_wishlist";
+
 export default function SaveButton({
   propertyId,
   listingId,
@@ -24,13 +31,37 @@ export default function SaveButton({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Load saved status based on authentication
   useEffect(() => {
-    if (!isLoaded || !isSignedIn) return;
+    if (!isLoaded) return;
 
     let isMounted = true;
 
     async function checkSavedProperty() {
       try {
+        if (!isSignedIn) {
+          // Read guest wishlist from localStorage
+          const stored = localStorage.getItem(GUEST_WISHLIST_KEY);
+
+          const guestProperties: GuestSavedProperty[] = stored
+            ? JSON.parse(stored)
+            : [];
+
+          const saved = guestProperties.some(
+            (item) =>
+              item.propertyId === propertyId &&
+              item.listingId === listingId
+          );
+
+          if (isMounted) {
+            setIsSaved(saved);
+            setError("");
+          }
+
+          return;
+        }
+
+        // Authenticated users: check Supabase through our API
         const response = await fetch("/api/saved");
 
         if (!response.ok) {
@@ -69,13 +100,45 @@ export default function SaveButton({
     };
   }, [isLoaded, isSignedIn, propertyId, listingId]);
 
+  // Save or remove a property
   async function handleSave() {
-    if (!isSignedIn || isLoading) return;
+    if (isLoading) return;
 
     setIsLoading(true);
     setError("");
 
     try {
+      if (!isSignedIn) {
+        // Guest user: use localStorage
+        const stored = localStorage.getItem(GUEST_WISHLIST_KEY);
+
+        const guestProperties: GuestSavedProperty[] = stored
+          ? JSON.parse(stored)
+          : [];
+
+        const updatedProperties = isSaved
+          ? guestProperties.filter(
+              (item) =>
+                !(
+                  item.propertyId === propertyId &&
+                  item.listingId === listingId
+                )
+            )
+          : [
+              ...guestProperties,
+              { propertyId, listingId },
+            ];
+
+        localStorage.setItem(
+          GUEST_WISHLIST_KEY,
+          JSON.stringify(updatedProperties)
+        );
+
+        setIsSaved(!isSaved);
+        return;
+      }
+
+      // Authenticated user: use existing Supabase API
       const response = await fetch("/api/saved", {
         method: isSaved ? "DELETE" : "POST",
         headers: {
@@ -98,27 +161,24 @@ export default function SaveButton({
       console.error(error);
 
       setError(
-        error instanceof Error ? error.message : "Something went wrong"
+        error instanceof Error
+          ? error.message
+          : "Something went wrong"
       );
     } finally {
       setIsLoading(false);
     }
   }
 
-  if (!isLoaded) {
-    return <button disabled>Please wait...</button>;
-  }
-
-  if (!isSignedIn) {
+  if (!isLoaded || isLoading) {
     return (
-      <SignInButton mode="modal">
-        <button
-          type="button"
-          className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold hover:bg-gray-50"
-        >
-          ♡ Sign in to save
-        </button>
-      </SignInButton>
+      <button
+        type="button"
+        disabled
+        className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold opacity-50"
+      >
+        Please wait...
+      </button>
     );
   }
 
@@ -131,11 +191,7 @@ export default function SaveButton({
         aria-pressed={isSaved}
         className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {isLoading
-          ? "Please wait..."
-          : isSaved
-            ? "♥ Saved"
-            : "♡ Save"}
+        {isSaved ? "♥ Saved" : "♡ Save"}
       </button>
 
       {error && (

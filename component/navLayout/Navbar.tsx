@@ -2,18 +2,89 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Show,
   SignInButton,
   SignUpButton,
   UserButton,
+  useAuth,
 } from "@clerk/nextjs";
 
 import { navigation } from "./navigation";
 
+type GuestSavedProperty = {
+  propertyId: string;
+  listingId: string;
+};
+
+const GUEST_WISHLIST_KEY = "homifi_guest_wishlist";
+
 export default function Navbar() {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+
+  const { isLoaded, isSignedIn } = useAuth();
+  const syncStarted = useRef(false);
+
+  // Sync guest wishlist to Supabase after login
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || syncStarted.current) {
+      return;
+    }
+
+    async function syncGuestWishlist() {
+      const stored = localStorage.getItem(GUEST_WISHLIST_KEY);
+
+      if (!stored) return;
+
+      try {
+        const guestProperties: GuestSavedProperty[] = JSON.parse(stored);
+
+        if (!Array.isArray(guestProperties)) {
+          throw new Error("Invalid guest wishlist data");
+        }
+
+        if (guestProperties.length === 0) {
+          localStorage.removeItem(GUEST_WISHLIST_KEY);
+          return;
+        }
+
+        syncStarted.current = true;
+
+        for (const property of guestProperties) {
+          const response = await fetch("/api/saved", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              propertyId: property.propertyId,
+              listingId: property.listingId,
+            }),
+          });
+
+          // 409 means the property already exists in Supabase.
+          if (!response.ok && response.status !== 409) {
+            throw new Error(
+              `Failed to sync property: ${property.propertyId}`
+            );
+          }
+        }
+
+        // Clear guest wishlist only after successful synchronization.
+        localStorage.removeItem(GUEST_WISHLIST_KEY);
+
+        console.log("Guest wishlist synchronized successfully.");
+      } catch (error) {
+        console.error("Guest wishlist synchronization failed:", error);
+
+        // Allow another attempt later.
+        syncStarted.current = false;
+      }
+    }
+
+    syncGuestWishlist();
+  }, [isLoaded, isSignedIn]);
 
   return (
     <nav className="relative z-50 flex items-center justify-between border-b border-white/10 bg-[#0B1F3A] px-8 py-4 text-white shadow-md">
@@ -30,7 +101,6 @@ export default function Navbar() {
       <ul className="flex items-center gap-2">
         {navigation.map((item) => (
           <li key={item.label} className="group relative">
-
             {/* Dropdown Button */}
             <button
               type="button"
@@ -98,6 +168,16 @@ export default function Navbar() {
           </Link>
         </li>
 
+        {/* Wishlist - visible to everyone */}
+        <li>
+          <Link
+            href="/saved"
+            className="rounded-lg px-4 py-2.5 text-sm font-medium text-slate-100 transition-colors hover:bg-white/10 hover:text-blue-300"
+          >
+            ♡ Wishlist
+          </Link>
+        </li>
+
         {/* Logged-out users */}
         <Show when="signed-out">
           <li>
@@ -125,15 +205,6 @@ export default function Navbar() {
 
         {/* Logged-in users */}
         <Show when="signed-in">
-          <li>
-            <Link
-              href="/saved"
-              className="rounded-lg px-4 py-2.5 text-sm font-medium text-slate-100 transition-colors hover:bg-white/10 hover:text-blue-300"
-            >
-              ♡ Saved Properties
-            </Link>
-          </li>
-
           <li className="flex items-center px-3">
             <UserButton />
           </li>
